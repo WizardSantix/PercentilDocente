@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Percentil de horas asignadas — Centro de Idiomas</title>
+<style>
+  :root{
+    --ink:#1c2b2e;
+    --paper:#f4f0e6;
+    --panel:#fffdf7;
+    --line:#d8d0bd;
+    --amber:#c98a2c;
+    --amber-deep:#9c6a1e;
+    --teal:#2f6f6a;
+    --teal-deep:#1f4d49;
+    --muted:#7a7264;
+    --danger:#a3402f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    min-height:100vh;
+    padding:32px 18px 60px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+  .masthead{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    border-bottom:3px solid var(--ink);
+    padding-bottom:14px;
+    margin-bottom:28px;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  .masthead h1{
+    font-size:1.9rem;
+    margin:0;
+    letter-spacing:0.2px;
+    font-weight:700;
+  }
+  .masthead .sub{
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size:0.72rem;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+  }
+  .kicker{
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:1.6px;
+    color:var(--amber-deep);
+    margin-bottom:4px;
+  }
+
+  .search-panel{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:2px;
+    padding:22px 24px;
+    margin-bottom:26px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.03);
+  }
+  .search-row{
+    display:flex;
+    gap:10px;
+    align-items:center;
+  }
+  input#searchbox{
+    flex:1;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size:1rem;
+    padding:12px 14px;
+    border:1.5px solid var(--ink);
+    border-radius:2px;
+    background:#fff;
+    color:var(--ink);
+  }
+  input#searchbox:focus{
+    outline:none;
+    border-color:var(--amber-deep);
+    box-shadow: 0 0 0 3px rgba(201,138,44,0.18);
+  }
+  #suggestions{
+    position:relative;
+  }
+  .sugg-list{
+    position:absolute;
+    top:4px; left:0; right:0;
+    background:#fff;
+    border:1px solid var(--line);
+    border-top:none;
+    max-height:240px;
+    overflow-y:auto;
+    z-index:20;
+    box-shadow:0 6px 14px rgba(0,0,0,0.08);
+  }
+  .sugg-item{
+    padding:9px 14px;
+    font-size:0.92rem;
+    cursor:pointer;
+    border-bottom:1px solid #efe9db;
+    display:flex; justify-content:space-between;
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    font-size:0.85rem;
+  }
+  .sugg-item:hover, .sugg-item.active{ background:#f6ecd8; }
+  .sugg-item span.g{ color:var(--muted); font-size:0.78rem; }
+
+  .hint{
+    font-size:0.8rem;
+    color:var(--muted);
+    margin-top:8px;
+    font-family: ui-monospace, monospace;
+  }
+
+  .sede-selector{
+    margin-top:16px;
+    padding-top:14px;
+    border-top:1px solid var(--line);
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .sede-selector label{
+    font-family: ui-monospace, monospace;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--muted);
+  }
+  .sede-selector select{
+    font-family: ui-monospace, monospace;
+    font-size:0.88rem;
+    padding:8px 10px;
+    border:1.5px solid var(--ink);
+    border-radius:2px;
+    background:#fff;
+    color:var(--ink);
+  }
+  .sede-selector select:focus{
+    outline:none;
+    border-color:var(--amber-deep);
+    box-shadow: 0 0 0 3px rgba(201,138,44,0.18);
+  }
+
+  .result{
+    display:none;
+  }
+  .result.show{ display:block; }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:26px 28px;
+    margin-bottom:22px;
+  }
+  .card-head{
+    display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:10px;
+    border-bottom:1px solid var(--line);
+    padding-bottom:14px;
+    margin-bottom:18px;
+  }
+  .name{
+    font-size:1.5rem;
+    font-weight:700;
+  }
+  .tag{
+    font-family: ui-monospace, monospace;
+    font-size:0.72rem;
+    letter-spacing:0.6px;
+    text-transform:uppercase;
+    padding:4px 9px;
+    border-radius:2px;
+    border:1px solid currentColor;
+  }
+  .tag.adultos{ color:var(--teal-deep); }
+  .tag.nyj{ color:var(--amber-deep); }
+  .tag.ambos{ color:#6a4a9c; }
+
+  .stat-grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:18px;
+  }
+  .stat{
+    border-left:3px solid var(--ink);
+    padding-left:12px;
+  }
+  .stat .num{
+    font-size:2.1rem;
+    font-weight:700;
+    line-height:1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat .lbl{
+    font-family: ui-monospace, monospace;
+    font-size:0.68rem;
+    text-transform:uppercase;
+    letter-spacing:0.8px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+  .stat.hi .num{ color:var(--teal-deep); }
+  .stat.mid .num{ color:var(--amber-deep); }
+
+  .narrative{
+    margin-top:18px;
+    font-size:0.98rem;
+    line-height:1.55;
+    color:#3a352c;
+  }
+  .narrative b{ color:var(--ink); }
+
+  svg text{ font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+  .axis-label{ fill:var(--muted); font-size:10px; }
+  .bar{ fill:#cfc6ae; stroke:var(--paper); stroke-width:1.5; }
+  .bar.selected{ fill:var(--amber); }
+  .marker-line{ stroke:var(--danger); stroke-width:2; stroke-dasharray:4,3; }
+  .marker-label{ fill:var(--danger); font-size:11px; font-weight:700; }
+  .grid-line{ stroke:var(--line); stroke-width:1; }
+  .group-tick{ fill:var(--teal-deep); }
+
+  .section-title{
+    font-family: ui-monospace, monospace;
+    font-size:0.72rem;
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+    color:var(--muted);
+    margin: 0 0 12px;
+  }
+
+  .empty-state{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--muted);
+    font-style:italic;
+  }
+
+  .legend{
+    display:flex; gap:18px; margin-top:10px; flex-wrap:wrap;
+    font-family: ui-monospace, monospace;
+    font-size:0.72rem;
+    color:var(--muted);
+  }
+  .legend .sw{ display:inline-block; width:10px; height:10px; margin-right:5px; vertical-align:middle; }
+
+  .sede-row{
+    display:grid;
+    grid-template-columns: 130px 1fr 60px;
+    align-items:center;
+    gap:12px;
+    margin-bottom:10px;
+  }
+  .sede-row .sede-name{
+    font-family: ui-monospace, monospace;
+    font-size:0.82rem;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+  }
+  .sede-row .sede-track{
+    background:#ece5d3;
+    height:16px;
+    position:relative;
+    border-radius:1px;
+  }
+  .sede-row .sede-fill{
+    height:100%;
+    background:var(--teal);
+  }
+  .sede-row .sede-hrs{
+    font-family: ui-monospace, monospace;
+    font-size:0.85rem;
+    font-weight:700;
+    text-align:right;
+    font-variant-numeric: tabular-nums;
+  }
+  .sede-row.primary .sede-fill{ background:var(--amber); }
+  .sede-row.primary .sede-name{ font-weight:700; }
+
+  footer{
+    margin-top:30px;
+    font-size:0.75rem;
+    color:var(--muted);
+    font-family: ui-monospace, monospace;
+    border-top:1px solid var(--line);
+    padding-top:14px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="masthead">
+    <div>
+      <div class="kicker">Centro de Idiomas EAFIT · Todas las sedes</div>
+      <h1>Percentil de horas asignadas</h1>
+    </div>
+    <div class="sub" id="sub-count">n = — docentes · actualizado —</div>
+  </div>
+
+  <div class="search-panel">
+    <div class="section-title">Buscar docente</div>
+    <div class="search-row" id="suggestions">
+      <input type="text" id="searchbox" placeholder="Escribe un nombre… (ej. Carlos Montoya)" autocomplete="off">
+    </div>
+    <div class="hint">Empieza a escribir y selecciona de la lista. También puedes usar ↑ ↓ y Enter.</div>
+
+    <div class="sede-selector">
+      <label for="sedeSelect">Comparar percentil contra</label>
+      <select id="sedeSelect">
+        <option value="__ALL__">Todas las sedes (horas totales)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="card">
+      <div class="card-head">
+        <div class="name" id="r-name">—</div>
+        <div class="tag" id="r-tag">—</div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat hi">
+          <div class="num" id="r-horas">—</div>
+          <div class="lbl">Horas semanales</div>
+        </div>
+        <div class="stat mid">
+          <div class="num" id="r-pct-general">—</div>
+          <div class="lbl">Percentil general</div>
+        </div>
+        <div class="stat mid">
+          <div class="num" id="r-pct-grupo">—</div>
+          <div class="lbl">Percentil en su grupo</div>
+        </div>
+      </div>
+      <div class="narrative" id="r-narrative"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Horas por sede</div>
+      <div id="sede-breakdown"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Distribución general de horas — todos los docentes, todas las sedes</div>
+      <div id="chart-general"></div>
+      <div class="legend">
+        <span><span class="sw" style="background:#cfc6ae;"></span>Otros docentes</span>
+        <span><span class="sw" style="background:var(--amber);"></span>Grupo del docente buscado</span>
+        <span><span class="sw" style="background:var(--danger);"></span>Su valor exacto</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty-state" id="empty-state">
+    Busca un nombre arriba para ver su posición en la distribución de horas del Centro (todas las sedes).
+  </div>
+
+  <footer>
+    Horas = suma semanal asignada al docente, sumando todas las sedes donde dicta · Fuente: Programación Académica (PeopleSoft) · Grupo: Solo Niños y Jóvenes / Solo Adultos / Ambos programas, según los cursos que dicta · Incluye docentes de cualquier sede.
+  </footer>
+
+</div>
+
+<script>
+let DATA = [];
+
+const GROUP_LABEL = {
+  'Solo NyJ': 'Solo Niños y Jóvenes',
+  'Solo Adultos': 'Solo Adultos',
+  'Ambos': 'Ambos programas'
+};
+const GROUP_CLASS = {
+  'Solo NyJ': 'nyj',
+  'Solo Adultos': 'adultos',
+  'Ambos': 'ambos'
+};
+const GROUP_COLOR = {
+  'Solo NyJ': '#c98a2c',
+  'Solo Adultos': '#2f6f6a',
+  'Ambos': '#6a4a9c'
+};
+
+let allHours = [];
+let n = 0;
+
+function percentile(value, arr){
+  // % of values <= value
+  let count = arr.filter(v => v <= value).length;
+  return Math.round((count / arr.length) * 100);
+}
+function rank(value, arr){
+  let sorted = [...arr].sort((a,b)=>a-b);
+  return sorted.filter(v => v < value).length + 1;
+}
+
+// ---- search / autocomplete ----
+const box = document.getElementById('searchbox');
+const suggWrap = document.getElementById('suggestions');
+let suggEl = null;
+let activeIdx = -1;
+let currentMatches = [];
+
+box.addEventListener('input', () => {
+  const q = box.value.trim().toLowerCase();
+  removeSuggestions();
+  if(q.length < 1) return;
+  currentMatches = DATA.filter(d => d.nombre.toLowerCase().includes(q)).slice(0, 8);
+  if(currentMatches.length === 0) return;
+  renderSuggestions(currentMatches);
+});
+
+box.addEventListener('keydown', (e) => {
+  if(!suggEl) return;
+  const items = suggEl.querySelectorAll('.sugg-item');
+  if(e.key === 'ArrowDown'){ e.preventDefault(); activeIdx = Math.min(activeIdx+1, items.length-1); updateActive(items); }
+  else if(e.key === 'ArrowUp'){ e.preventDefault(); activeIdx = Math.max(activeIdx-1, 0); updateActive(items); }
+  else if(e.key === 'Enter'){
+    e.preventDefault();
+    if(activeIdx >= 0 && currentMatches[activeIdx]) selectTeacher(currentMatches[activeIdx]);
+    else if(currentMatches.length === 1) selectTeacher(currentMatches[0]);
+  }
+  else if(e.key === 'Escape'){ removeSuggestions(); }
+});
+
+document.addEventListener('click', (e) => {
+  if(suggEl && !suggWrap.contains(e.target)) removeSuggestions();
+});
+
+function updateActive(items){
+  items.forEach((it,i) => it.classList.toggle('active', i===activeIdx));
+  if(activeIdx>=0) items[activeIdx].scrollIntoView({block:'nearest'});
+}
+
+function renderSuggestions(matches){
+  suggEl = document.createElement('div');
+  suggEl.className = 'sugg-list';
+  activeIdx = -1;
+  matches.forEach((m) => {
+    const item = document.createElement('div');
+    item.className = 'sugg-item';
+    item.innerHTML = `<span>${m.nombre}</span><span class="g">${GROUP_LABEL[m.grupo]} · ${m.horas}h</span>`;
+    item.addEventListener('click', () => selectTeacher(m));
+    suggEl.appendChild(item);
+  });
+  suggWrap.appendChild(suggEl);
+}
+function removeSuggestions(){
+  if(suggEl){ suggEl.remove(); suggEl = null; }
+}
+
+function selectTeacher(t){
+  box.value = t.nombre;
+  removeSuggestions();
+  currentTeacher = t;
+  renderResult(t, currentScope);
+}
+
+// ---- sede scope selector ----
+let currentTeacher = null;
+let currentScope = '__ALL__';
+const sedeSelect = document.getElementById('sedeSelect');
+
+function populateSedeOptions(){
+  const sedes = new Set();
+  DATA.forEach(d => Object.keys(d.sedes || {}).forEach(s => sedes.add(s)));
+  [...sedes].sort().forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s;
+    opt.textContent = s;
+    sedeSelect.appendChild(opt);
+  });
+}
+
+sedeSelect.addEventListener('change', () => {
+  currentScope = sedeSelect.value;
+  if(currentTeacher) renderResult(currentTeacher, currentScope);
+});
+
+// devuelve {value, population} para un scope dado ('__ALL__' o nombre de sede)
+function scopedPool(scope){
+  if(scope === '__ALL__'){
+    return {
+      getValue: d => d.horas,
+      population: DATA,
+    };
+  }
+  return {
+    getValue: d => (d.sedes && d.sedes[scope] != null) ? d.sedes[scope] : null,
+    population: DATA.filter(d => d.sedes && d.sedes[scope] != null),
+  };
+}
+
+// ---- render result ----
+function renderResult(t, scope){
+  document.getElementById('empty-state').style.display = 'none';
+  document.getElementById('result').classList.add('show');
+
+  document.getElementById('r-name').textContent = t.nombre;
+  const tagEl = document.getElementById('r-tag');
+  tagEl.textContent = GROUP_LABEL[t.grupo];
+  tagEl.className = 'tag ' + GROUP_CLASS[t.grupo];
+  tagEl.style.color = GROUP_COLOR[t.grupo];
+
+  renderSedes(t);
+
+  const pool = scopedPool(scope);
+  const value = pool.getValue(t);
+  const scopeLabel = scope === '__ALL__' ? 'todas las sedes' : scope;
+
+  if(value === null){
+    // el docente no dicta en la sede elegida
+    document.getElementById('r-horas').textContent = '—';
+    document.getElementById('r-pct-general').textContent = '—';
+    document.getElementById('r-pct-grupo').textContent = '—';
+    document.getElementById('r-narrative').innerHTML =
+      `<b>${t.nombre}</b> no dicta clases en <b>${scopeLabel}</b>, así que no tiene percentil en esa comparación. Sus horas totales (todas las sedes) son <b>${t.horas}h</b> — mira el desglose por sede arriba, o cambia el filtro de comparación.`;
+    document.getElementById('chart-general').innerHTML =
+      `<p class="hint">Este docente no tiene horas registradas en ${scopeLabel}.</p>`;
+    return;
+  }
+
+  const values = pool.population.map(pool.getValue).filter(v => v != null);
+  const nScope = values.length;
+
+  document.getElementById('r-horas').textContent = value + 'h';
+
+  const pctGeneral = percentile(value, values);
+  const rankGeneral = rank(value, values);
+  document.getElementById('r-pct-general').textContent = 'P' + pctGeneral;
+
+  const groupPool = pool.population.filter(d => d.grupo === t.grupo);
+  const groupValues = groupPool.map(pool.getValue).filter(v => v != null);
+  const pctGrupo = percentile(value, groupValues);
+  document.getElementById('r-pct-grupo').textContent = 'P' + pctGrupo;
+
+  const nGroup = groupValues.length;
+  const scopeText = scope === '__ALL__' ? 'de todo el Centro (todas las sedes)' : `de <b>${scopeLabel}</b>`;
+  let narrative = `<b>${t.nombre}</b> tiene <b>${value} horas semanales</b> ${scope==='__ALL__' ? 'asignadas en total' : `asignadas en ${scopeLabel}`}, ocupando el lugar <b>${rankGeneral} de ${nScope}</b> docentes ${scopeText} (percentil ${pctGeneral}) — `;
+  if(pctGeneral >= 75) narrative += `está entre el 25% con más carga horaria en esta comparación. `;
+  else if(pctGeneral <= 25) narrative += `está entre el 25% con menos carga horaria en esta comparación. `;
+  else narrative += `está en un rango intermedio, ni entre los más altos ni los más bajos. `;
+  narrative += `Dentro de su grupo (<b>${GROUP_LABEL[t.grupo]}</b>, ${nGroup} docentes en esta comparación), su percentil es <b>P${pctGrupo}</b>.`;
+  document.getElementById('r-narrative').innerHTML = narrative;
+
+  drawChart(t, value, values);
+}
+
+function renderSedes(t){
+  const container = document.getElementById('sede-breakdown');
+  container.innerHTML = '';
+  const sedes = t.sedes || {};
+  const entries = Object.entries(sedes).sort((a,b) => b[1]-a[1]);
+  if(entries.length === 0){
+    container.innerHTML = '<p class="hint">Sin datos de sede para este docente.</p>';
+    return;
+  }
+  const maxH = Math.max(...entries.map(e => e[1]));
+  entries.forEach(([sede, horas], i) => {
+    const pct = (horas / maxH) * 100;
+    const isActiveScope = sede === currentScope;
+    const row = document.createElement('div');
+    row.className = 'sede-row' + (isActiveScope ? ' primary' : '');
+    row.innerHTML = `
+      <div class="sede-name">${sede}${isActiveScope ? ' ★' : ''}</div>
+      <div class="sede-track"><div class="sede-fill" style="width:${pct}%;"></div></div>
+      <div class="sede-hrs">${horas}h</div>
+    `;
+    container.appendChild(row);
+  });
+  const note = document.createElement('div');
+  note.className = 'hint';
+  note.style.marginTop = '4px';
+  if(entries.length > 1){
+    note.textContent = currentScope === '__ALL__'
+      ? `Dicta en ${entries.length} sedes — el percentil de arriba considera la suma de las ${entries.length}.`
+      : `★ = sede contra la que se está comparando el percentil de arriba.`;
+    container.appendChild(note);
+  }
+}
+
+// ---- chart ----
+function drawChart(t, value, values){
+  const container = document.getElementById('chart-general');
+  container.innerHTML = '';
+
+  const W = 860, H = 320, M = {top:16, right:20, bottom:36, left:36};
+  const plotW = W - M.left - M.right;
+  const plotH = H - M.top - M.bottom;
+
+  const binWidth = 2;
+  const maxVal = Math.ceil(Math.max(...values) / binWidth) * binWidth;
+  const nBins = Math.ceil(maxVal / binWidth);
+  const bins = new Array(nBins).fill(0);
+  values.forEach(v => {
+    let idx = Math.min(Math.floor(v / binWidth), nBins-1);
+    bins[idx]++;
+  });
+  const maxCount = Math.max(...bins);
+
+  const selectedBin = Math.min(Math.floor(value / binWidth), nBins-1);
+
+  const xScale = i => M.left + (i/nBins) * plotW;
+  const barW = plotW / nBins;
+  const yScale = c => M.top + plotH - (c/maxCount) * plotH;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:100%;">`;
+
+  // gridlines
+  const ticks = 4;
+  for(let i=0;i<=ticks;i++){
+    const c = Math.round(maxCount * i / ticks);
+    const y = yScale(c);
+    svg += `<line class="grid-line" x1="${M.left}" x2="${W-M.right}" y1="${y}" y2="${y}"/>`;
+    svg += `<text class="axis-label" x="${M.left-8}" y="${y+3}" text-anchor="end">${c}</text>`;
+  }
+
+  // bars
+  bins.forEach((c,i) => {
+    const x = xScale(i);
+    const y = yScale(c);
+    const h = (M.top+plotH) - y;
+    const isSelected = i === selectedBin;
+    const fill = isSelected ? GROUP_COLOR[t.grupo] : '#cfc6ae';
+    svg += `<rect class="bar" x="${x+1}" y="${y}" width="${Math.max(barW-2,1)}" height="${h}" style="fill:${fill};"/>`;
+  });
+
+  // x axis labels (every ~4 bins)
+  for(let i=0;i<=nBins;i+=4){
+    const x = xScale(i);
+    svg += `<text class="axis-label" x="${x}" y="${M.top+plotH+16}" text-anchor="middle">${i*binWidth}h</text>`;
+    svg += `<line class="grid-line" x1="${x}" x2="${x}" y1="${M.top+plotH}" y2="${M.top+plotH+4}"/>`;
+  }
+
+  // marker line for exact value
+  const markerX = M.left + (value/maxVal)*plotW;
+  svg += `<line class="marker-line" x1="${markerX}" x2="${markerX}" y1="${M.top-4}" y2="${M.top+plotH}"/>`;
+  svg += `<text class="marker-label" x="${markerX}" y="${M.top-8}" text-anchor="middle">${value}h</text>`;
+
+  svg += `</svg>`;
+  container.innerHTML = svg;
+}
+
+// ---- load data.json (kept separate from this front-end file) ----
+async function loadData(){
+  const emptyState = document.getElementById('empty-state');
+  const searchbox = document.getElementById('searchbox');
+  searchbox.disabled = true;
+  searchbox.placeholder = 'Cargando datos…';
+  try{
+    const res = await fetch('./data/data.json', {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const payload = await res.json();
+    DATA = payload.docentes || payload; // soporta también un array plano
+    allHours = DATA.map(d => d.horas).sort((a,b) => a-b);
+    n = allHours.length;
+    populateSedeOptions();
+    searchbox.disabled = false;
+    searchbox.placeholder = 'Escribe un nombre… (ej. Carlos Montoya)';
+    emptyState.textContent = `Busca un nombre arriba para ver su posición en la distribución de horas del Centro. (${n} docentes cargados)`;
+    const subEl = document.getElementById('sub-count');
+    if(subEl){
+      const updated = payload.generated_at ? ' · actualizado ' + payload.generated_at : '';
+      subEl.textContent = `n = ${n} docentes${updated}`;
+    }
+  }catch(err){
+    emptyState.textContent = 'No se pudo cargar data/data.json. Verifica que el archivo exista junto a index.html (ver README.md).';
+    emptyState.style.color = 'var(--danger)';
+    console.error(err);
+  }
+}
+loadData();
+</script>
+</body>
+</html>
